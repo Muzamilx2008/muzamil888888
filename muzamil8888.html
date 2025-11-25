@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>𝗠𝘂𝘇𝗮𝗺𝗶𝗹</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0;
+    font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+    background-color: #111b21;
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex; justify-content: center;
+    color: #e9edef;
+  }
+
+  #app-container {
+    width: 100%; max-width: 500px;
+    background: #111b21; height: 100%;
+    display: flex; flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .screen {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: #111b21; z-index: 10; 
+    display: flex; flex-direction: column;
+    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+  .hidden-right { transform: translateX(100%); pointer-events: none; }
+  .hidden-left { transform: translateX(-30%); pointer-events: none; opacity: 0; }
+  .active-screen { transform: translateX(0); pointer-events: all; opacity: 1; z-index: 20; }
+
+  /* Loading Screen */
+  .loading-screen {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: #111b21; z-index: 1000; 
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+  }
+  .loading-logo {
+    width: 80px; height: 80px; background: #00a884;
+    border-radius: 50%; display:flex;align-items:center;justify-content:center;
+    color:white; font-size:40px; margin-bottom:20px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+  }
+  .loading-text {
+    color: #8696a0; font-size: 16px; margin-top: 15px;
+  }
+
+  /* Auth Screen */
+  .auth-container {
+    padding: 40px 30px; text-align: center; 
+    display: flex; flex-direction: column; align-items: center; justify-content: center; 
+    height: 100%; overflow-y: auto;
+    background: #00a884;
+    background: linear-gradient(135deg, #00a884 0%, #008069 100%);
+  }
+  .logo-big { 
+    width: 90px; height: 90px; background: rgba(255,255,255,0.9); 
+    border-radius: 50%; display:flex;align-items:center;justify-content:center; 
+    color:#008069; font-size:45px; margin-bottom:20px; 
+    animation: popIn 0.5s ease;
+  }
+  .auth-box {
+    background: white;
+    padding: 30px 25px;
+    border-radius: 16px;
+    width: 100%;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  }
+  .auth-input {
+    width: 100%; padding: 14px; margin: 8px 0; 
+    border: 1px solid #e6e6e6; border-radius: 8px; 
+    outline: none; font-size: 16px; background: #f8f8f8;
+    transition: border 0.2s;
+    color: #111b21;
+  }
+  .auth-input:focus { border-color: #008069; }
+  
+  .primary-btn {
+    background: #008069; color: white; border: none; padding: 14px;
+    border-radius: 24px; font-weight: 600; font-size: 16px;
+    cursor: pointer; margin-top: 15px; width: 100%;
+    position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center;
+    transition: all 0.2s;
+  }
+  .primary-btn:active { transform: scale(0.98); }
+  .toggle-link {
+    margin-top: 20px; color: #008069; font-weight: 600; font-size: 14px; cursor: pointer;
+  }
+
+  /* Loading */
+  .loader {
+    border: 3px solid rgba(255,255,255,0.3);
+    border-radius: 50%; border-top: 3px solid white;
+    width: 20px; height: 20px;
+    animation: spin 1s linear infinite;
+    display: none;
+  }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  @keyframes popIn { 0% { transform: scale(0); } 80% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+  /* Header */
+  .header {
+    background-color: #202c33; color: white;
+    padding: 0 16px; height: 60px;
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 30; flex-shrink: 0;
+  }
+  .header-title { font-size: 18px; font-weight: 500; }
+  .header-icons i { margin-left: 24px; font-size: 19px; cursor: pointer; color: #aebac1; }
+
+  /* Tabs */
+  .tabs {
+    background-color: #202c33; display: flex; color: #aebac1;
+    height: 48px; align-items: center; z-index: 29; flex-shrink: 0;
+  }
+  .tab {
+    flex: 1; text-align: center; font-weight: 500; font-size: 15px;
+    padding: 13px 0; cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .tab.active { color: #00a884; border-bottom: 3px solid #00a884; }
+  .tab-notification {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    width: 8px;
+    height: 8px;
+    background: #00a884;
+    border-radius: 50%;
+    display: none;
+  }
+
+  /* Content Lists */
+  .scroll-area {
+    flex: 1; overflow-y: auto; background: #111b21; scroll-behavior: smooth;
+  }
+  .list-item {
+    display: flex; align-items: center; padding: 12px 16px;
+    cursor: pointer; border-bottom: 1px solid #222d34; transition: background 0.1s;
+    position: relative;
+  }
+  .list-item:active { background: #1a242a; }
+  .avatar {
+    width: 50px; height: 50px; border-radius: 50%; background: #00a884;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; margin-right: 15px; flex-shrink: 0;
+    color: white;
+    background-size: cover;
+    background-position: center;
+  }
+  .list-info { flex: 1; min-width: 0; }
+  .list-name { font-size: 17px; font-weight: 400; color: #e9edef; margin-bottom: 3px; }
+  .list-sub { font-size: 14px; color: #8696a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .unread-indicator {
+    position: absolute;
+    right: 16px;
+    background: #00a884;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+  }
+
+  /* Chat Screen */
+  .chat-header {
+    background: #202c33; color: white; height: 60px;
+    display: flex; align-items: center; padding: 0 10px; flex-shrink: 0;
+  }
+  .back-btn { padding: 10px; margin-right: 5px; cursor: pointer; font-size: 18px; color: #aebac1; }
+  .chat-avatar-small { 
+    width: 36px; height: 36px; border-radius: 50%; 
+    background: #00a884; display:flex; align-items:center; justify-content:center; 
+    font-size: 20px; margin-right: 10px; color: white;
+    background-size: cover;
+    background-position: center;
+  }
+  
+  .chat-bg {
+    flex: 1; overflow-y: auto; padding: 10px 16px 20px;
+    background-color: #0b141a;
+    display: flex; flex-direction: column;
+  }
+
+  .msg {
+    max-width: 80%; padding: 6px 7px 8px 9px; margin-bottom: 4px;
+    border-radius: 8px; font-size: 14.5px; position: relative;
+    word-wrap: break-word;
+    line-height: 19px;
+    animation: messageSlide 0.2s ease-out;
+  }
+  @keyframes messageSlide {
+    from { transform: translateY(10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .msg.sent { background: #005c4b; align-self: flex-end; border-top-right-radius: 0; }
+  .msg.received { background: #202c33; align-self: flex-start; border-top-left-radius: 0; }
+  .msg-time { font-size: 11px; color: #8696a0; float: right; margin-top: 4px; margin-left: 10px; display: flex; align-items: center; }
+  .blue-tick { color: #53bdeb; margin-left: 3px; }
+  .grey-tick { color: #8696a0; margin-left: 3px; }
+
+  /* Message Reactions */
+  .msg-reaction {
+    position: absolute;
+    bottom: -8px;
+    right: 5px;
+    background: #202c33;
+    border-radius: 10px;
+    padding: 2px 6px;
+    font-size: 12px;
+    display: none;
+  }
+  .msg.sent .msg-reaction {
+    right: auto;
+    left: 5px;
+  }
+  .reaction-picker {
+    position: absolute;
+    background: #233138;
+    border-radius: 24px;
+    padding: 8px;
+    display: none;
+    z-index: 100;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  }
+  .reaction-option {
+    font-size: 20px;
+    margin: 0 4px;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .reaction-option:hover {
+    transform: scale(1.2);
+  }
+
+  /* Typing Indicator */
+  .typing-indicator {
+    background: #202c33; padding: 10px 15px; border-radius: 8px; 
+    align-self: flex-start; margin-bottom: 4px; font-size: 12px;
+    color: #8696a0; display: none;
+  }
+  .typing-dots {
+    display: inline-block;
+  }
+  .typing-dots span {
+    animation: typing 1.4s infinite ease-in-out;
+    display: inline-block;
+    height: 4px;
+    width: 4px;
+    border-radius: 50%;
+    background: #8696a0;
+    margin: 0 1px;
+  }
+  .typing-dots span:nth-child(1) { animation-delay: 0s; }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typing {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-5px); }
+  }
+
+  /* Input Area */
+  .input-area {
+    background: #202c33; min-height: 62px; padding: 5px 8px;
+    display: flex; align-items: center; flex-shrink: 0;
+  }
+  .input-area input {
+    flex: 1; height: 45px; border-radius: 24px; border: none; padding: 0 16px;
+    font-size: 16px; margin: 0 8px; outline: none; background: #2a3942;
+    color: #e9edef;
+  }
+  .input-area input::placeholder {
+    color: #8696a0;
+  }
+  .send-btn {
+    width: 48px; height: 48px; border-radius: 50%; background: #00a884;
+    color: white; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 18px;
+    transition: transform 0.1s;
+  }
+  .send-btn:active { transform: scale(0.9); }
+
+  /* Modal */
+  .modal {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(11,20,26,0.8);
+    z-index: 100; display: none; align-items: center; justify-content: center;
+    animation: fadeIn 0.2s;
+  }
+  .modal-box { 
+    background: #233138; padding: 25px; border-radius: 12px; 
+    width: 85%; max-width: 320px; animation: modalSlide 0.2s ease-out;
+    color: #e9edef;
+  }
+  @keyframes fadeIn { from {opacity:0} to {opacity:1} }
+  @keyframes modalSlide { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  
+  /* FAB */
+  .fab {
+    position: absolute; bottom: 25px; right: 25px; width: 60px; height: 60px;
+    background: #00a884; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; color: white; font-size: 24px;
+    box-shadow: 0 4px 20px rgba(0,168,132,0.3); cursor: pointer; z-index: 50;
+    transition: transform 0.2s;
+  }
+  .fab:active { transform: scale(0.9); }
+
+  /* Ban Screen */
+  .ban-screen {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: #111b21; z-index: 1000; display: none;
+    flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; padding: 30px;
+  }
+  .ban-icon { 
+    font-size: 80px; color: #8696a0; margin-bottom: 20px;
+    animation: shake 0.5s ease-in-out;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+  .ban-title { font-size: 24px; font-weight: 300; color: #e9edef; margin-bottom: 15px; }
+  .ban-message { font-size: 16px; color: #8696a0; margin-bottom: 25px; line-height: 1.5; }
+  .request-review {
+    background: #00a884; color: white; border: none; padding: 12px 24px;
+    border-radius: 24px; font-size: 16px; cursor: pointer;
+    margin-bottom: 15px;
+  }
+
+  /* Edit Profile */
+  .profile-header {
+    background: #008069; color: white; padding: 60px 20px 20px; text-align: center;
+    position: relative;
+  }
+  .profile-avatar-edit {
+    width: 100px; height: 100px; border-radius: 50%; background: #00a884;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; margin: 0 auto 15px; border: 3px solid #111b21;
+    color: white;
+    background-size: cover;
+    background-position: center;
+  }
+  .profile-number {
+    font-size: 18px; font-weight: 500; margin-bottom: 5px;
+  }
+  .profile-name {
+    font-size: 16px; opacity: 0.9;
+  }
+
+  /* Status Section */
+  .status-section {
+    padding: 10px 0;
+    border-bottom: 1px solid #222d34;
+  }
+  .status-item {
+    display: flex; align-items: center; padding: 12px 16px;
+    cursor: pointer;
+    position: relative;
+  }
+  .status-avatar {
+    width: 50px; height: 50px; border-radius: 50%; 
+    background: linear-gradient(45deg, #00a884, #008069);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; margin-right: 15px; flex-shrink: 0;
+    color: white;
+    position: relative;
+    background-size: cover;
+    background-position: center;
+  }
+  .status-avatar::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #00a884;
+    border: 2px solid #111b21;
+  }
+  .my-status .status-avatar::after {
+    background: #8696a0;
+  }
+  .status-info { flex: 1; }
+  .status-name { font-size: 17px; font-weight: 400; color: #e9edef; margin-bottom: 3px; }
+  .status-time { font-size: 14px; color: #8696a0; }
+
+  /* Groups Section */
+  .groups-section {
+    padding: 10px 0;
+  }
+  .create-group-btn {
+    display: flex; align-items: center; padding: 15px 16px;
+    cursor: pointer; border-bottom: 1px solid #222d34;
+  }
+  .create-group-icon {
+    width: 50px; height: 50px; border-radius: 50%; 
+    background: #00a884;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; margin-right: 15px; flex-shrink: 0;
+    color: white;
+  }
+  .group-item {
+    display: flex; align-items: center; padding: 12px 16px;
+    cursor: pointer; border-bottom: 1px solid #222d34;
+  }
+  .group-avatar {
+    width: 50px; height: 50px; border-radius: 50%; 
+    background: #00a884;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; margin-right: 15px; flex-shrink: 0;
+    color: white;
+    background-size: cover;
+    background-position: center;
+  }
+
+  /* Create Group Modal */
+  .create-group-modal .modal-box {
+    max-width: 400px;
+    width: 90%;
+  }
+  .group-avatar-preview {
+    width: 80px; height: 80px; border-radius: 50%; 
+    background: #00a884; margin: 0 auto 15px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; color: white;
+    background-size: cover;
+    background-position: center;
+  }
+  .member-select-item {
+    display: flex; align-items: center; padding: 10px;
+    border-bottom: 1px solid #2a3942;
+  }
+  .member-checkbox {
+    margin-right: 10px;
+  }
+
+  /* Group Info Screen */
+  .group-info-screen {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: #111b21; z-index: 10; 
+    display: flex; flex-direction: column;
+  }
+  .group-info-header {
+    background: #008069; color: white; padding: 60px 20px 20px; text-align: center;
+    position: relative;
+  }
+  .group-info-avatar {
+    width: 100px; height: 100px; border-radius: 50%; background: #00a884;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; margin: 0 auto 15px; border: 3px solid #111b21;
+    color: white;
+    background-size: cover;
+    background-position: center;
+  }
+  .group-info-name {
+    font-size: 20px; font-weight: 500; margin-bottom: 5px;
+  }
+  .group-info-members {
+    font-size: 14px; opacity: 0.9;
+  }
+
+  /* Call Screen */
+  .call-screen {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(135deg, #0b141a, #202c33);
+    z-index: 1000; display: none; flex-direction: column;
+    justify-content: space-between; align-items: center; color: white;
+    padding: 40px 20px;
+  }
+  .caller-info { text-align: center; margin-top: 60px; }
+  .caller-avatar { 
+    width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center; font-size: 50px;
+    margin: 0 auto 20px;
+    background-size: cover;
+    background-position: center;
+  }
+  .caller-name { font-size: 24px; margin-bottom: 10px; }
+  .call-status { font-size: 16px; opacity: 0.8; }
+  .call-controls { 
+    display: flex; justify-content: center; gap: 30px; margin-bottom: 40px;
+  }
+  .call-btn {
+    width: 70px; height: 70px; border-radius: 50%; background: #ff3b30;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; cursor: pointer; transition: transform 0.2s;
+  }
+  .call-btn.accept { background: #00a884; }
+  .call-btn:active { transform: scale(0.9); }
+
+  /* Sending Animation */
+  .sending-animation {
+    display: inline-block;
+    margin-left: 8px;
+  }
+  .sending-dots span {
+    animation: sending 1.4s infinite ease-in-out;
+    display: inline-block;
+    height: 4px;
+    width: 4px;
+    border-radius: 50%;
+    background: #8696a0;
+    margin: 0 1px;
+  }
+  .sending-dots span:nth-child(1) { animation-delay: 0s; }
+  .sending-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .sending-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes sending {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-3px); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app-container">
+
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="loading-screen">
+    <div class="loading-logo"><i class="fab fa-whatsapp"></i></div>
+    <div class="loader" style="display: block; border-top-color: #00a884;"></div>
+    <div class="loading-text">𝗠𝘂𝘇𝗮𝗺𝗶𝗹</div>
+  </div>
+
+  <!-- Ban Screen -->
+  <div id="screen-ban" class="ban-screen">
+    <div class="ban-icon"><i class="fas fa-ban"></i></div>
+    <div class="ban-title">Account Banned</div>
+    <div class="ban-message">
+      This account can no longer use 𝗠𝘂𝘇𝗮𝗺𝗶𝗹 𝗪𝗵𝗮𝘁𝘀𝗔𝗽𝗽.<br>
+      If you think this is a mistake, you can request a review.
+    </div>
+    <button class="request-review" onclick="requestReview()">Request Review</button>
+    <div style="font-size: 12px; color: #8696a0;">Your request will be sent to admin</div>
+  </div>
+
+  <!-- Unban Success Screen -->
+  <div id="screen-unban" class="ban-screen" style="display: none;">
+    <div class="ban-icon" style="color: #00a884;"><i class="fas fa-check-circle"></i></div>
+    <div class="ban-title">Account Unbanned</div>
+    <div class="ban-message">
+      Your account has been successfully unbanned.<br>
+      You can now continue using 𝗠𝘂𝘇𝗮𝗺𝗶𝗹 𝗪𝗵𝗮𝘁𝘀𝗔𝗽𝗽.
+    </div>
+    <button class="request-review" onclick="closeUnbanScreen()">Open Chats</button>
+  </div>
+
+  <!-- Auth Screen -->
+  <div id="screen-auth" class="screen hidden-right">
+    <div class="auth-container">
+      <div class="auth-box">
+        <div class="logo-big"><i class="fab fa-whatsapp"></i></div>
+        <h2 style="color:#111b21; margin-bottom: 5px;">Welcome to 𝗠𝘂𝘇𝗮𝗺𝗶𝗹</h2>
+        <p style="color:#667781; font-size:13px; margin-bottom: 25px;">Simple. Secure. Reliable.</p>
+
+        <div id="form-register">
+          <input type="text" id="reg-name" class="auth-input" placeholder="Your Name" />
+          <input type="text" id="reg-emoji" class="auth-input" placeholder="Select Emoji (e.g. 😎) or Image URL" />
+          <input type="password" id="reg-pass" class="auth-input" placeholder="Create Password" />
+          <button class="primary-btn" id="btn-reg">
+            <span class="btn-text">Create Account</span>
+            <div class="loader"></div>
+          </button>
+          <div class="toggle-link" onclick="toggleAuth('login')">Already have an account? Log in</div>
+        </div>
+
+        <div id="form-login" style="display:none; width:100%;">
+          <input type="number" id="login-phone" class="auth-input" placeholder="Your Unique Code (0318...)" />
+          <input type="password" id="login-pass" class="auth-input" placeholder="Your Password" />
+          <button class="primary-btn" id="btn-login">
+            <span class="btn-text">Log In</span>
+            <div class="loader"></div>
+          </button>
+          <div class="toggle-link" onclick="toggleAuth('register')">Create a new account</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Screen -->
+  <div id="screen-main" class="screen hidden-right">
+    <div class="header">
+      <div class="header-title">𝗠𝘂𝘇𝗮𝗺𝗶𝗹</div>
+      <div class="header-icons">
+        <i class="fas fa-camera"></i>
+        <i class="fas fa-search"></i>
+        <i class="fas fa-ellipsis-v" onclick="openEditProfile()"></i>
+      </div>
+    </div>
+    
+    <div class="tabs">
+      <div class="tab" onclick="switchTab('status')">
+        Status
+        <div class="tab-notification" id="status-notification"></div>
+      </div>
+      <div class="tab active" onclick="switchTab('chats')">
+        Chats
+        <div class="tab-notification" id="chats-notification"></div>
+      </div>
+      <div class="tab" onclick="switchTab('groups')">
+        Groups
+        <div class="tab-notification" id="groups-notification"></div>
+      </div>
+      <div class="tab" onclick="switchTab('req')">
+        Requests
+        <div class="tab-notification" id="req-notification"></div>
+      </div>
+    </div>
+
+    <!-- Status View -->
+    <div id="view-status" class="scroll-area" style="display:none;">
+      <div class="status-section">
+        <div class="status-item my-status" onclick="addStatus()">
+          <div class="status-avatar" id="my-status-avatar">+</div>
+          <div class="status-info">
+            <div class="status-name">My Status</div>
+            <div class="status-time" id="my-status-time">Tap to add status update</div>
+          </div>
+        </div>
+      </div>
+      <div style="padding: 15px; color: #8696a0; font-size: 14px;">Recent updates</div>
+      <div id="list-status"></div>
+    </div>
+
+    <!-- Chats View -->
+    <div id="view-chats" class="scroll-area">
+      <div id="list-chats"></div>
+    </div>
+
+    <!-- Groups View -->
+    <div id="view-groups" class="scroll-area" style="display:none;">
+      <div class="groups-section">
+        <div class="create-group-btn" onclick="showCreateGroupModal()">
+          <div class="create-group-icon">+</div>
+          <div class="list-info">
+            <div class="list-name">Create New Group</div>
+          </div>
+        </div>
+      </div>
+      <div id="list-groups"></div>
+    </div>
+
+    <!-- Requests View -->
+    <div id="view-req" class="scroll-area" style="display:none;">
+      <div style="padding:20px; text-align:center; color:#8696a0; font-size:13px;" id="no-requests">No pending requests</div>
+      <div id="list-requests"></div>
+      <div id="list-group-requests" style="display: none;">
+        <div style="padding:15px; color:#8696a0; font-size:14px; border-bottom: 1px solid #222d34;">Group Invitations</div>
+      </div>
+    </div>
+
+    <div class="fab" onclick="document.getElementById('modal-add').style.display='flex'">
+      <i class="fas fa-message"></i>
+    </div>
+  </div>
+
+  <!-- Chat Screen -->
+  <div id="screen-chat" class="screen hidden-right">
+    <div class="chat-header">
+      <i class="fas fa-arrow-left back-btn" onclick="closeChat()"></i>
+      <div class="chat-avatar-small" id="chat-head-emoji">👤</div>
+      <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+        <div style="font-weight:400; font-size:16px;" id="chat-head-name">User</div>
+        <div style="font-size:11px; opacity:0.8;" id="chat-head-status">offline</div>
+      </div>
+      <div class="header-icons" style="font-size:16px;">
+        <i class="fas fa-video"></i>
+        <i class="fas fa-phone" onclick="startVoiceCall()"></i>
+        <i class="fas fa-ellipsis-v"></i>
+      </div>
+    </div>
+
+    <div class="chat-bg" id="msg-container">
+      <div class="typing-indicator" id="typing-indicator">
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+        typing...
+      </div>
+    </div>
+
+    <div class="input-area">
+      <i class="far fa-face-smile" style="font-size:24px; color:#8696a0; padding:5px;"></i>
+      <input type="text" id="msg-input" placeholder="Message" autocomplete="off" />
+      <i class="fas fa-paperclip" style="font-size:20px; color:#8696a0; padding:5px; margin-right:5px;"></i>
+      <div class="send-btn" id="btn-send"><i class="fas fa-paper-plane"></i></div>
+    </div>
+  </div>
+
+  <!-- Group Chat Screen -->
+  <div id="screen-group-chat" class="screen hidden-right">
+    <div class="chat-header">
+      <i class="fas fa-arrow-left back-btn" onclick="closeGroupChat()"></i>
+      <div class="chat-avatar-small" id="group-chat-head-emoji">👥</div>
+      <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+        <div style="font-weight:400; font-size:16px;" id="group-chat-head-name">Group</div>
+        <div style="font-size:11px; opacity:0.8;" id="group-chat-head-members">0 members</div>
+      </div>
+      <div class="header-icons" style="font-size:16px;">
+        <i class="fas fa-video"></i>
+        <i class="fas fa-phone"></i>
+        <i class="fas fa-ellipsis-v" onclick="openGroupInfo()"></i>
+      </div>
+    </div>
+
+    <div class="chat-bg" id="group-msg-container">
+      <div class="typing-indicator" id="group-typing-indicator">
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+        typing...
+      </div>
+    </div>
+
+    <div class="input-area">
+      <i class="far fa-face-smile" style="font-size:24px; color:#8696a0; padding:5px;"></i>
+      <input type="text" id="group-msg-input" placeholder="Message" autocomplete="off" />
+      <i class="fas fa-paperclip" style="font-size:20px; color:#8696a0; padding:5px; margin-right:5px;"></i>
+      <div class="send-btn" id="group-btn-send"><i class="fas fa-paper-plane"></i></div>
+    </div>
+  </div>
+
+  <!-- Group Info Screen -->
+  <div id="screen-group-info" class="screen hidden-right">
+    <div class="group-info-header">
+      <div class="back-btn" onclick="closeGroupInfo()" style="position: absolute; left: 10px; top: 15px;">
+        <i class="fas fa-arrow-left"></i>
+      </div>
+      <div class="group-info-avatar" id="group-info-avatar">👥</div>
+      <div class="group-info-name" id="group-info-name">Group Name</div>
+      <div class="group-info-members" id="group-info-members">0 members</div>
+    </div>
+    
+    <div class="scroll-area" style="padding: 20px;">
+      <div style="margin-bottom: 20px;">
+        <button class="primary-btn" onclick="editGroupInfo()" style="margin-bottom: 10px;">Edit Group Info</button>
+        <button class="primary-btn" onclick="addMembersToGroup()" style="background: #2a3942; margin-bottom: 10px;">Add Members</button>
+      </div>
+
+      <div style="margin-bottom: 15px;">
+        <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #00a884;">Group Members</label>
+        <div id="group-members-list">
+          <!-- Members will be listed here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Profile Screen -->
+  <div id="screen-edit" class="screen hidden-right">
+    <div class="profile-header">
+      <div class="back-btn" onclick="closeEditProfile()" style="position: absolute; left: 10px; top: 15px;">
+        <i class="fas fa-arrow-left"></i>
+      </div>
+      <div class="profile-avatar-edit" id="edit-profile-avatar">👤</div>
+      <div class="profile-number" id="edit-profile-number">0318xxxx892</div>
+      <div class="profile-name" id="edit-profile-name">User Name</div>
+    </div>
+    
+    <div class="scroll-area" style="padding: 20px;">
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #00a884;">Your Number</label>
+        <div style="background: #2a3942; padding: 15px; border-radius: 8px; text-align: center; font-family: monospace; font-size: 18px; font-weight: 500; color: #00a884;" id="unique-code-display">
+          0318xxxx892
+        </div>
+        <div style="font-size: 12px; color: #8696a0; text-align: center; margin-top: 8px;">
+          Share this code with others to connect
+        </div>
+      </div>
+
+      <div style="margin-bottom: 15px;">
+        <label style="display: block; margin-bottom: 8px; font-weight: 500;">Display Name</label>
+        <input type="text" id="edit-name" class="auth-input" placeholder="Your Name" style="background: #2a3942; border-color: #2a3942; color: #e9edef;" />
+      </div>
+
+      <div style="margin-bottom: 15px;">
+        <label style="display: block; margin-bottom: 8px; font-weight: 500;">Profile Image (Emoji or URL)</label>
+        <input type="text" id="edit-avatar" class="auth-input" placeholder="Select Emoji or paste Image URL" style="background: #2a3942; border-color: #2a3942; color: #e9edef;" />
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; margin-bottom: 8px; font-weight: 500;">New Password</label>
+        <input type="password" id="edit-pass" class="auth-input" placeholder="Leave blank to keep current" style="background: #2a3942; border-color: #2a3942; color: #e9edef;" />
+      </div>
+
+      <button class="primary-btn" onclick="saveProfile()">Save Changes</button>
+    </div>
+  </div>
+
+  <!-- Incoming Call Screen -->
+  <div id="screen-incoming-call" class="call-screen">
+    <div class="caller-info">
+      <div class="caller-avatar" id="caller-avatar">👤</div>
+      <div class="caller-name" id="caller-name">User</div>
+      <div class="call-status">Incoming voice call...</div>
+    </div>
+    <div class="call-controls">
+      <div class="call-btn" onclick="declineCall()">
+        <i class="fas fa-phone-slash"></i>
+      </div>
+      <div class="call-btn accept" onclick="acceptCall()">
+        <i class="fas fa-phone"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ongoing Call Screen -->
+  <div id="screen-ongoing-call" class="call-screen">
+    <div class="caller-info">
+      <div class="caller-avatar" id="ongoing-caller-avatar">👤</div>
+      <div class="caller-name" id="ongoing-caller-name">User</div>
+      <div class="call-status" id="call-timer">00:00</div>
+    </div>
+    <div class="call-controls">
+      <div class="call-btn" onclick="endCall()">
+        <i class="fas fa-phone-slash"></i>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Add Contact Modal -->
+<div id="modal-add" class="modal">
+  <div class="modal-box">
+    <h3 style="color:#00a884; margin-top:0;">New Chat</h3>
+    <p style="color:#aebac1; margin-bottom:15px;">Enter Your Number code:</p>
+    <input type="number" id="input-add-num" class="auth-input" placeholder="031XXXXX892" style="background: #2a3942; border-color: #2a3942; color: #e9edef;" />
+    <button class="primary-btn" id="btn-send-req" onclick="sendReq()" style="margin-top:10px;">
+      <span class="btn-text">Send Request</span>
+      <div class="loader" style="display:none;"></div>
+    </button>
+    <button style="width:100%; background:none; border:none; padding:10px; color:#8696a0; cursor:pointer;" onclick="document.getElementById('modal-add').style.display='none'">Cancel</button>
+  </div>
+</div>
+
+<!-- Create Group Modal -->
+<div id="modal-create-group" class="modal create-group-modal">
+  <div class="modal-box">
+    <h3 style="color:#00a884; margin-top:0;">Create New Group</h3>
+    
+    <div class="group-avatar-preview" id="group-avatar-preview">👥</div>
+    
+    <input type="text" id="input-group-name" class="auth-input" placeholder="Group Name" style="background: #2a3942; border-color: #2a3942; color: #e9edef; margin-bottom: 10px;" />
+    
+    <input type="text" id="input-group-avatar" class="auth-input" placeholder="Group Emoji or Image URL" style="background: #2a3942; border-color: #2a3942; color: #e9edef; margin-bottom: 15px;" />
+    
+    <p style="color:#aebac1; margin-bottom:10px;">Select members to add:</p>
+    
+    <div id="group-member-list" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px;">
+      <!-- Members will be added here -->
+    </div>
+    
+    <button class="primary-btn" onclick="createGroup()" style="margin-top:10px;">
+      <span class="btn-text">Create Group</span>
+      <div class="loader" style="display:none;"></div>
+    </button>
+    <button style="width:100%; background:none; border:none; padding:10px; color:#8696a0; cursor:pointer;" onclick="document.getElementById('modal-create-group').style.display='none'">Cancel</button>
+  </div>
+</div>
+
+<!-- Add Members to Group Modal -->
+<div id="modal-add-members" class="modal create-group-modal">
+  <div class="modal-box">
+    <h3 style="color:#00a884; margin-top:0;">Add Members to Group</h3>
+    
+    <p style="color:#aebac1; margin-bottom:10px;">Select members to add:</p>
+    
+    <div id="add-members-list" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px;">
+      <!-- Members will be added here -->
+    </div>
+    
+    <button class="primary-btn" onclick="addSelectedMembers()" style="margin-top:10px;">
+      <span class="btn-text">Add Members</span>
+      <div class="loader" style="display:none;"></div>
+    </button>
+    <button style="width:100%; background:none; border:none; padding:10px; color:#8696a0; cursor:pointer;" onclick="document.getElementById('modal-add-members').style.display='none'">Cancel</button>
+  </div>
+</div>
+
+<!-- Edit Group Info Modal -->
+<div id="modal-edit-group" class="modal">
+  <div class="modal-box">
+    <h3 style="color:#00a884; margin-top:0;">Edit Group Info</h3>
+    
+    <div class="group-avatar-preview" id="edit-group-avatar-preview">👥</div>
+    
+    <input type="text" id="edit-group-name" class="auth-input" placeholder="Group Name" style="background: #2a3942; border-color: #2a3942; color: #e9edef; margin-bottom: 10px;" />
+    
+    <input type="text" id="edit-group-avatar" class="auth-input" placeholder="Group Emoji or Image URL" style="background: #2a3942; border-color: #2a3942; color: #e9edef; margin-bottom: 15px;" />
+    
+    <button class="primary-btn" onclick="saveGroupInfo()" style="margin-top:10px;">
+      <span class="btn-text">Save Changes</span>
+      <div class="loader" style="display:none;"></div>
+    </button>
+    <button style="width:100%; background:none; border:none; padding:10px; color:#8696a0; cursor:pointer;" onclick="document.getElementById('modal-edit-group').style.display='none'">Cancel</button>
+  </div>
+</div>
+
+<!-- Reaction Picker -->
+<div class="reaction-picker" id="reaction-picker">
+  <span class="reaction-option" onclick="addReaction('❤️')">❤️</span>
+  <span class="reaction-option" onclick="addReaction('👍')">👍</span>
+  <span class="reaction-option" onclick="addReaction('😂')">😂</span>
+  <span class="reaction-option" onclick="addReaction('🥲')">🥲</span>
+  <span class="reaction-option" onclick="addReaction('😈')">😈</span>
+</div>
+
+<audio id="snd-in" src="https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.m4a"></audio>
+<audio id="snd-out" src="https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.m4a"></audio>
+<audio id="call-sound" src="https://assets.mixkit.co/active_storage/sfx/2506/2506-preview.mp3" loop></audio>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs, doc, query, where, orderBy, onSnapshot, serverTimestamp, getDoc, updateDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCDKqQdc4IkzDqryemEnL5B7n6PK0q-pwA",
+    authDomain: "m-whatsapp-93b20.firebaseapp.com",
+    databaseURL: "https://m-whatsapp-93b20-default-rtdb.firebaseio.com",
+    projectId: "m-whatsapp-93b20",
+    storageBucket: "m-whatsapp-93b20.firebasestorage.app",
+    messagingSenderId: "864921009846",
+    appId: "1:864921009846:web:6fa8a00612e2818e4fb017"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // --- VARIABLES ---
+  let currentUser = null;
+  let activeChatId = null;
+  let activeGroupId = null;
+  let msgUnsub = null;
+  let groupMsgUnsub = null;
+  let typingTimeout = null;
+  let callTimer = null;
+  let callStartTime = null;
+  let currentCall = null;
+  let selectedMessageForReaction = null;
+  let contacts = [];
+  let currentGroupInfo = null;
+
+  // Show loading screen initially
+  document.getElementById('loading-screen').style.display = 'flex';
+
+  // --- UI NAVIGATION ---
+  window.toggleAuth = (mode) => {
+    document.getElementById('form-register').style.display = mode === 'register' ? 'block' : 'none';
+    document.getElementById('form-login').style.display = mode === 'login' ? 'block' : 'none';
+  };
+
+  function navigate(screenId) {
+    document.querySelectorAll('.screen').forEach(s => {
+      s.classList.remove('active-screen');
+      s.classList.add('hidden-left');
+    });
+    const target = document.getElementById(screenId);
+    target.classList.remove('hidden-right', 'hidden-left');
+    target.classList.add('active-screen');
+  }
+
+  function setLoading(btnId, isLoading) {
+    const btn = document.getElementById(btnId);
+    const txt = btn.querySelector('.btn-text');
+    const loader = btn.querySelector('.loader');
+    if(isLoading) {
+      txt.style.display = 'none';
+      loader.style.display = 'block';
+      btn.disabled = true;
+    } else {
+      txt.style.display = 'block';
+      loader.style.display = 'none';
+      btn.disabled = false;
+    }
+  }
+
+  function showLoadingScreen(show) {
+    document.getElementById('loading-screen').style.display = show ? 'flex' : 'none';
+  }
+
+  // --- CHECK SESSION & BAN STATUS ---
+  async function checkSession() {
+    showLoadingScreen(true);
+    const saved = localStorage.getItem('mw_user_id');
+    if(saved) {
+      try {
+        const userDoc = await getDoc(doc(db, 'users', saved));
+        if(userDoc.exists()) {
+          const data = userDoc.data();
+          currentUser = { id: userDoc.id, ...data };
+          
+          if(data.blocked) {
+            showBanScreen();
+          } else {
+            startApp();
+          }
+          showLoadingScreen(false);
+          return;
+        }
+      } catch(e) {
+        console.error("Session check error:", e);
+      }
+    }
+    showLoadingScreen(false);
+    navigate('screen-auth');
+  }
+
+  function showBanScreen() {
+    document.getElementById('screen-ban').style.display = 'flex';
+    document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+  }
+
+  function showUnbanScreen() {
+    document.getElementById('screen-unban').style.display = 'flex';
+    document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+  }
+
+  window.closeUnbanScreen = () => {
+    document.getElementById('screen-unban').style.display = 'none';
+    startApp();
+  };
+
+  window.requestReview = () => {
+    window.open(`https://wa.me/+923183928892?text=Please%20review%20my%20account%20ban%20for%20number%20${currentUser.phoneNumber}`, '_blank');
+  };
+
+  // Listen for ban status changes
+  function setupBanListener() {
+    if(!currentUser) return;
+    
+    onSnapshot(doc(db, 'users', currentUser.id), (snap) => {
+      if(snap.exists()) {
+        const data = snap.data();
+        if(data.blocked) {
+          showBanScreen();
+        } else if(currentUser.blocked && !data.blocked) {
+          // User was just unbanned
+          currentUser.blocked = false;
+          showUnbanScreen();
+        }
+        currentUser.blocked = data.blocked;
+      }
+    });
+  }
+
+  checkSession();
+
+  function startApp() {
+    navigate('screen-main');
+    setupOnlineStatus();
+    setupBanListener();
+    setupCallListener();
+    loadContacts();
+    loadChats();
+    loadRequests();
+    loadStatus();
+    loadGroups();
+    updateNotificationIndicators();
+  }
+
+  // --- AUTHENTICATION ---
+  // 1. REGISTER
+  document.getElementById('btn-reg').onclick = async () => {
+    const name = document.getElementById('reg-name').value.trim();
+    const avatar = document.getElementById('reg-emoji').value.trim();
+    const pass = document.getElementById('reg-pass').value.trim();
+    
+    if(!name || !pass) return alert("Please fill all fields");
+    
+    showLoadingScreen(true);
+    setLoading('btn-reg', true);
+    
+    // Generate Number with 5 random digits
+    const rand = Math.floor(10000 + Math.random() * 90000); // 5 digits
+    const num = `031${rand}892`;
+
+    try {
+      const newUser = {
+        name,
+        password: pass,
+        phoneNumber: num,
+        avatar: avatar || "👤",
+        createdAt: serverTimestamp(),
+        blocked: false,
+        isOnline: true
+      };
+      const ref = await addDoc(collection(db, 'users'), newUser);
+      currentUser = { id: ref.id, ...newUser };
+      localStorage.setItem('mw_user_id', ref.id);
+      
+      alert(`Account Created!\nYour Code: ${num}\nPassword: ${pass}\nSave this to login!`);
+      setLoading('btn-reg', false);
+      showLoadingScreen(false);
+      startApp();
+    } catch(e) {
+      alert("Error: " + e.message);
+      setLoading('btn-reg', false);
+      showLoadingScreen(false);
+    }
+  };
+
+  // 2. LOGIN
+  document.getElementById('btn-login').onclick = async () => {
+    const num = document.getElementById('login-phone').value.trim();
+    const pass = document.getElementById('login-pass').value.trim();
+
+    if(!num || !pass) return alert("Fill all fields");
+    
+    showLoadingScreen(true);
+    setLoading('btn-login', true);
+
+    try {
+      const q = query(collection(db, 'users'), where('phoneNumber', '==', num));
+      const snap = await getDocs(q);
+
+      if(snap.empty) {
+        throw new Error("Number not found");
+      }
+      
+      const userDoc = snap.docs[0];
+      const userData = userDoc.data();
+
+      if(userData.password !== pass) {
+        throw new Error("Wrong Password");
+      }
+      if(userData.blocked) {
+        throw new Error("This account is Banned.");
+      }
+
+      currentUser = { id: userDoc.id, ...userData };
+      localStorage.setItem('mw_user_id', userDoc.id);
+      setLoading('btn-login', false);
+      showLoadingScreen(false);
+      startApp();
+
+    } catch(e) {
+      alert(e.message);
+      setLoading('btn-login', false);
+      showLoadingScreen(false);
+    }
+  };
+
+  // --- EDIT PROFILE ---
+  window.openEditProfile = () => {
+    if(!currentUser) return;
+    
+    // Set current values
+    document.getElementById('edit-profile-avatar').textContent = currentUser.avatar;
+    // Check if avatar is a URL
+    if(currentUser.avatar.startsWith('http')) {
+      document.getElementById('edit-profile-avatar').style.backgroundImage = `url('${currentUser.avatar}')`;
+      document.getElementById('edit-profile-avatar').textContent = '';
+    }
+    
+    document.getElementById('edit-profile-number').textContent = currentUser.phoneNumber;
+    document.getElementById('edit-profile-name').textContent = currentUser.name;
+    document.getElementById('unique-code-display').textContent = currentUser.phoneNumber;
+    document.getElementById('edit-name').value = currentUser.name;
+    document.getElementById('edit-avatar').value = currentUser.avatar;
+    document.getElementById('edit-pass').value = '';
+    
+    navigate('screen-edit');
+  };
+
+  window.closeEditProfile = () => {
+    navigate('screen-main');
+  };
+
+  window.saveProfile = async () => {
+    const name = document.getElementById('edit-name').value.trim();
+    const avatar = document.getElementById('edit-avatar').value.trim();
+    const pass = document.getElementById('edit-pass').value.trim();
+
+    if(!name) return alert("Name is required");
+    
+    showLoadingScreen(true);
+
+    try {
+      const updates = { name, avatar };
+      if(pass) {
+        updates.password = pass;
+      }
+
+      await updateDoc(doc(db, 'users', currentUser.id), updates);
+      
+      // Update current user object
+      currentUser.name = name;
+      currentUser.avatar = avatar;
+      if(pass) currentUser.password = pass;
+
+      alert("Profile updated successfully!");
+      showLoadingScreen(false);
+      navigate('screen-main');
+    } catch(e) {
+      alert("Error updating profile: " + e.message);
+      showLoadingScreen(false);
+    }
+  };
+
+  // --- CONTACTS MANAGEMENT ---
+  async function loadContacts() {
+    onSnapshot(collection(db, `users/${currentUser.id}/contacts`), async (snap) => {
+      contacts = [];
+      for(const d of snap.docs) {
+        const pid = d.id;
+        const pSnap = await getDoc(doc(db, 'users', pid));
+        if(pSnap.exists()) {
+          const p = pSnap.data();
+          contacts.push({id: pid, ...p, chatId: d.data().chatId});
+        }
+      }
+      updateCreateGroupModal();
+    });
+  }
+
+  // --- REQUEST SYSTEM ---
+  window.sendReq = async () => {
+    const targetNum = document.getElementById('input-add-num').value.trim();
+    if(targetNum === currentUser.phoneNumber) return alert("Cannot add yourself");
+
+    const btn = document.getElementById('btn-send-req');
+    const btnText = btn.querySelector('.btn-text');
+    
+    // Show sending animation
+    btnText.innerHTML = 'Sending<span class="sending-animation"><span class="sending-dots"><span></span><span></span><span></span></span></span>';
+    btn.disabled = true;
+
+    try {
+      const q = query(collection(db, 'users'), where('phoneNumber', '==', targetNum));
+      const snap = await getDocs(q);
+      
+      if(snap.empty) {
+        alert("User not found");
+        btnText.innerHTML = 'Send Request';
+        btn.disabled = false;
+        return;
+      }
+      
+      const targetId = snap.docs[0].id;
+
+      // Check if request already exists
+      const existingReq = query(
+        collection(db, 'requests'), 
+        where('fromId', '==', currentUser.id), 
+        where('toId', '==', targetId),
+        where('status', '==', 'pending')
+      );
+      const existingSnap = await getDocs(existingReq);
+      if(!existingSnap.empty) {
+        alert("Request already sent");
+        btnText.innerHTML = 'Send Request';
+        btn.disabled = false;
+        return;
+      }
+
+      await addDoc(collection(db, 'requests'), {
+        fromId: currentUser.id,
+        fromName: currentUser.name,
+        fromAvatar: currentUser.avatar,
+        fromNumber: currentUser.phoneNumber,
+        toId: targetId,
+        status: 'pending',
+        type: 'contact',
+        timestamp: serverTimestamp()
+      });
+      
+      btnText.innerHTML = 'Send Request';
+      btn.disabled = false;
+      alert("Request Sent!");
+      document.getElementById('modal-add').style.display = 'none';
+    } catch(e) {
+      alert("Error: " + e.message);
+      btnText.innerHTML = 'Send Request';
+      btn.disabled = false;
+    }
+  };
+
+  function loadRequests() {
+    // Load contact requests
+    const q = query(collection(db, 'requests'), 
+      where('toId', '==', currentUser.id), 
+      where('status', '==', 'pending'),
+      where('type', '==', 'contact'));
+    
+    onSnapshot(q, (snap) => {
+      const div = document.getElementById('list-requests');
+      const noReqDiv = document.getElementById('no-requests');
+      div.innerHTML = '';
+      
+      if(snap.empty) {
+        noReqDiv.style.display = 'block';
+      } else {
+        noReqDiv.style.display = 'none';
+        snap.forEach(d => {
+          const req = d.data();
+          const el = document.createElement('div');
+          el.className = 'list-item';
+          el.innerHTML = `
+            <div class="avatar">${req.fromAvatar}</div>
+            <div class="list-info">
+               <div class="list-name">${req.fromName}</div>
+               <div class="list-sub">${req.fromNumber}</div>
+            </div>
+            <div>
+              <button class="primary-btn" style="width:auto; padding:5px 15px; margin:0 5px;" onclick="acceptReq('${d.id}', '${req.fromId}')">Accept</button>
+              <button class="primary-btn" style="width:auto; padding:5px 15px; margin:0; background: #ff3b30;" onclick="rejectReq('${d.id}')">Reject</button>
+            </div>
+          `;
+          div.appendChild(el);
+        });
+      }
+      updateNotificationIndicators();
+    });
+
+    // Load group requests - FIXED: Only show join/leave options
+    const groupQ = query(collection(db, 'groupRequests'), 
+      where('toId', '==', currentUser.id), 
+      where('status', '==', 'pending'));
+    
+    onSnapshot(groupQ, (snap) => {
+      const div = document.getElementById('list-group-requests');
+      div.innerHTML = '';
+      
+      if(!snap.empty) {
+        div.style.display = 'block';
+        snap.forEach(d => {
+          const req = d.data();
+          const el = document.createElement('div');
+          el.className = 'list-item';
+          el.innerHTML = `
+            <div class="avatar">${req.groupAvatar}</div>
+            <div class="list-info">
+               <div class="list-name">${req.groupName}</div>
+               <div class="list-sub">Group invitation</div>
+            </div>
+            <div>
+              <button class="primary-btn" style="width:auto; padding:5px 15px; margin:0 5px;" onclick="acceptGroupReq('${d.id}', '${req.groupId}')">Join</button>
+              <button class="primary-btn" style="width:auto; padding:5px 15px; margin:0; background: #ff3b30;" onclick="rejectGroupReq('${d.id}')">Leave</button>
+            </div>
+          `;
+          
+          // Set background image if avatar is URL
+          const avatarEl = el.querySelector('.avatar');
+          if(req.groupAvatar.startsWith('http')) {
+            avatarEl.style.backgroundImage = `url('${req.groupAvatar}')`;
+            avatarEl.textContent = '';
+          }
+          
+          div.appendChild(el);
+        });
+      } else {
+        div.style.display = 'none';
+      }
+      updateNotificationIndicators();
+    });
+  }
+
+  window.acceptReq = async (reqId, partnerId) => {
+    const chatId = [currentUser.id, partnerId].sort().join('_');
+    
+    // Delete the request
+    await deleteDoc(doc(db, 'requests', reqId));
+    
+    // Create contacts for both users
+    await setDoc(doc(db, `users/${currentUser.id}/contacts/${partnerId}`), { 
+      chatId,
+      addedAt: serverTimestamp()
+    });
+    await setDoc(doc(db, `users/${partnerId}/contacts/${currentUser.id}`), { 
+      chatId,
+      addedAt: serverTimestamp()
+    });
+    
+    alert("Contact added successfully!");
+    switchTab('chats');
+  };
+
+  window.rejectReq = async (reqId) => {
+    await deleteDoc(doc(db, 'requests', reqId));
+    alert("Request rejected");
+  };
+
+  // --- STATUS FEATURE - FIXED: Show status to self and friends ---
+  function loadStatus() {
+    // Load user's own status
+    const q = query(collection(db, 'status'), where('userId', '==', currentUser.id), orderBy('timestamp', 'desc'));
+    onSnapshot(q, (snap) => {
+      const myStatus = document.getElementById('my-status-time');
+      const myStatusAvatar = document.getElementById('my-status-avatar');
+      
+      // Set user's avatar
+      myStatusAvatar.textContent = currentUser.avatar;
+      if(currentUser.avatar.startsWith('http')) {
+        myStatusAvatar.style.backgroundImage = `url('${currentUser.avatar}')`;
+        myStatusAvatar.textContent = '';
+      }
+      
+      if(snap.empty) {
+        myStatus.textContent = 'Tap to add status update';
+      } else {
+        const latest = snap.docs[0].data();
+        const time = latest.timestamp ? latest.timestamp.toDate() : new Date();
+        myStatus.textContent = 'Today at ' + time.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      }
+    });
+
+    // Load contacts status - FIXED: Show status from all contacts
+    onSnapshot(collection(db, 'status'), async (snap) => {
+      const div = document.getElementById('list-status');
+      div.innerHTML = '';
+      
+      let hasStatusUpdates = false;
+      const statusMap = new Map();
+      
+      // Group statuses by user
+      snap.forEach(doc => {
+        const status = doc.data();
+        if(status.userId === currentUser.id) return; // Skip own status
+        
+        // Only show latest status per user
+        if(!statusMap.has(status.userId) || status.timestamp > statusMap.get(status.userId).timestamp) {
+          statusMap.set(status.userId, {id: doc.id, ...status});
+        }
+      });
+      
+      // Get user info for each status
+      for(const [userId, status] of statusMap) {
+        try {
+          const userSnap = await getDoc(doc(db, 'users', userId));
+          if(userSnap.exists()) {
+            const user = userSnap.data();
+            
+            // Check if this user is a contact
+            const isContact = contacts.some(contact => contact.id === userId);
+            if(isContact) {
+              hasStatusUpdates = true;
+              const time = status.timestamp ? status.timestamp.toDate() : new Date();
+              
+              const el = document.createElement('div');
+              el.className = 'status-item';
+              el.innerHTML = `
+                <div class="status-avatar">${user.avatar}</div>
+                <div class="status-info">
+                  <div class="status-name">${user.name}</div>
+                  <div class="status-time">Today at ${time.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                </div>
+              `;
+              
+              // Set background image if avatar is URL
+              const avatarEl = el.querySelector('.status-avatar');
+              if(user.avatar.startsWith('http')) {
+                avatarEl.style.backgroundImage = `url('${user.avatar}')`;
+                avatarEl.textContent = '';
+              }
+              
+              div.appendChild(el);
+            }
+          }
+        } catch(e) {
+          console.error("Error loading user for status:", e);
+        }
+      }
+      
+      if(!hasStatusUpdates) {
+        div.innerHTML = '<div style="text-align:center; padding:20px; color:#8696a0">No status updates from contacts</div>';
+      }
+      
+      updateNotificationIndicators();
+    });
+  }
+
+  window.addStatus = () => {
+    const text = prompt("What's on your mind?");
+    if(text && text.trim()) {
+      showLoadingScreen(true);
+      addDoc(collection(db, 'status'), {
+        userId: currentUser.id,
+        text: text.trim(),
+        timestamp: serverTimestamp()
+      }).then(() => {
+        showLoadingScreen(false);
+        alert("Status updated!");
+      }).catch((e) => {
+        showLoadingScreen(false);
+        alert("Error: " + e.message);
+      });
+    }
+  };
+
+  // --- GROUPS FEATURE - IMPROVED: Better group management ---
+  function loadGroups() {
+    const q = query(collection(db, 'groupMembers'), where('userId', '==', currentUser.id));
+    onSnapshot(q, async (snap) => {
+      const div = document.getElementById('list-groups');
+      div.innerHTML = '';
+      
+      if(snap.empty) {
+        div.innerHTML = '<div style="text-align:center; padding:40px 20px; color:#8696a0;">No groups yet. Create your first group!</div>';
+        return;
+      }
+      
+      for(const d of snap.docs) {
+        const groupId = d.id;
+        const groupSnap = await getDoc(doc(db, 'groups', groupId));
+        if(groupSnap.exists()) {
+          const group = groupSnap.data();
+          const el = document.createElement('div');
+          el.className = 'group-item';
+          el.innerHTML = `
+            <div class="group-avatar">${group.avatar}</div>
+            <div class="list-info">
+              <div class="list-name">${group.name}</div>
+              <div class="list-sub">${group.memberCount || 1} members</div>
+            </div>
+          `;
+          
+          // Set background image if avatar is URL
+          const avatarEl = el.querySelector('.group-avatar');
+          if(group.avatar.startsWith('http')) {
+            avatarEl.style.backgroundImage = `url('${group.avatar}')`;
+            avatarEl.textContent = '';
+          }
+          
+          el.onclick = () => openGroupChat(groupId, group);
+          div.appendChild(el);
+        }
+      }
+      updateNotificationIndicators();
+    });
+  }
+
+  window.showCreateGroupModal = () => {
+    document.getElementById('modal-create-group').style.display = 'flex';
+  };
+
+  function updateCreateGroupModal() {
+    const memberList = document.getElementById('group-member-list');
+    memberList.innerHTML = '';
+    
+    contacts.forEach(contact => {
+      const item = document.createElement('div');
+      item.className = 'member-select-item';
+      item.innerHTML = `
+        <input type="checkbox" class="member-checkbox" id="member-${contact.id}" value="${contact.id}">
+        <div class="avatar" style="width: 40px; height: 40px; font-size: 18px;">${contact.avatar}</div>
+        <div style="margin-left: 10px;">
+          <div style="font-weight: 500;">${contact.name}</div>
+          <div style="font-size: 12px; color: #8696a0;">${contact.phoneNumber}</div>
+        </div>
+      `;
+      
+      // Set background image if avatar is URL
+      const avatarEl = item.querySelector('.avatar');
+      if(contact.avatar.startsWith('http')) {
+        avatarEl.style.backgroundImage = `url('${contact.avatar}')`;
+        avatarEl.textContent = '';
+      }
+      
+      memberList.appendChild(item);
+    });
+  }
+
+  window.createGroup = async () => {
+    const name = document.getElementById('input-group-name').value.trim();
+    const avatar = document.getElementById('input-group-avatar').value.trim() || '👥';
+    
+    if(!name) return alert("Please enter a group name");
+    
+    const selectedMembers = [];
+    document.querySelectorAll('.member-checkbox:checked').forEach(cb => {
+      selectedMembers.push(cb.value);
+    });
+    
+    if(selectedMembers.length === 0) return alert("Please select at least one member");
+    
+    showLoadingScreen(true);
+    setLoading('modal-create-group', true);
+    
+    try {
+      // Create group
+      const groupRef = await addDoc(collection(db, 'groups'), {
+        name,
+        avatar,
+        createdBy: currentUser.id,
+        createdAt: serverTimestamp(),
+        memberCount: selectedMembers.length + 1, // +1 for creator
+        adminId: currentUser.id
+      });
+      
+      // Add creator as admin member
+      await setDoc(doc(db, 'groupMembers', groupRef.id), {
+        userId: currentUser.id,
+        joinedAt: serverTimestamp(),
+        role: 'admin'
+      });
+      
+      // Add selected members and send invitations
+      for(const memberId of selectedMembers) {
+        await setDoc(doc(db, 'groupMembers', groupRef.id), {
+          userId: memberId,
+          joinedAt: serverTimestamp(),
+          role: 'member'
+        });
+        
+        // Send group invitation
+        await addDoc(collection(db, 'groupRequests'), {
+          groupId: groupRef.id,
+          groupName: name,
+          groupAvatar: avatar,
+          fromId: currentUser.id,
+          fromName: currentUser.name,
+          toId: memberId,
+          status: 'pending',
+          timestamp: serverTimestamp()
+        });
+      }
+      
+      // Create initial group message
+      await addDoc(collection(db, 'groupChats', groupRef.id, 'messages'), {
+        text: `${currentUser.name} created this group`,
+        senderId: 'system',
+        timestamp: serverTimestamp(),
+        type: 'system'
+      });
+      
+      alert("Group created successfully! Invitations sent to selected members.");
+      document.getElementById('modal-create-group').style.display = 'none';
+      showLoadingScreen(false);
+      setLoading('modal-create-group', false);
+      switchTab('groups');
+    } catch(e) {
+      alert("Error creating group: " + e.message);
+      showLoadingScreen(false);
+      setLoading('modal-create-group', false);
+    }
+  };
+
+  window.acceptGroupReq = async (reqId, groupId) => {
+    // Delete the request
+    await deleteDoc(doc(db, 'groupRequests', reqId));
+    
+    // Add user to group members
+    await setDoc(doc(db, 'groupMembers', groupId), {
+      userId: currentUser.id,
+      joinedAt: serverTimestamp(),
+      role: 'member'
+    });
+    
+    // Update member count
+    const groupSnap = await getDoc(doc(db, 'groups', groupId));
+    if(groupSnap.exists()) {
+      const group = groupSnap.data();
+      await updateDoc(doc(db, 'groups', groupId), {
+        memberCount: (group.memberCount || 1) + 1
+      });
+    }
+    
+    // Add join message to group chat
+    await addDoc(collection(db, 'groupChats', groupId, 'messages'), {
+      text: `${currentUser.name} joined the group`,
+      senderId: 'system',
+      timestamp: serverTimestamp(),
+      type: 'system'
+    });
+    
+    alert("You've joined the group!");
+    switchTab('groups');
+  };
+
+  window.rejectGroupReq = async (reqId) => {
+    await deleteDoc(doc(db, 'groupRequests', reqId));
+    alert("Group invitation declined");
+  };
+
+  // --- GROUP INFO & MANAGEMENT ---
+  window.openGroupInfo = async () => {
+    if(!activeGroupId) return;
+    
+    const groupSnap = await getDoc(doc(db, 'groups', activeGroupId));
+    if(groupSnap.exists()) {
+      currentGroupInfo = { id: activeGroupId, ...groupSnap.data() };
+      
+      document.getElementById('group-info-avatar').textContent = currentGroupInfo.avatar;
+      document.getElementById('group-info-name').textContent = currentGroupInfo.name;
+      document.getElementById('group-info-members').textContent = `${currentGroupInfo.memberCount || 1} members`;
+      
+      // Set background image if avatar is URL
+      if(currentGroupInfo.avatar.startsWith('http')) {
+        document.getElementById('group-info-avatar').style.backgroundImage = `url('${currentGroupInfo.avatar}')`;
+        document.getElementById('group-info-avatar').textContent = '';
+      }
+      
+      // Load group members
+      await loadGroupMembers();
+      
+      navigate('screen-group-info');
+    }
+  };
+
+  window.closeGroupInfo = () => {
+    navigate('screen-group-chat');
+  };
+
+  async function loadGroupMembers() {
+    const membersList = document.getElementById('group-members-list');
+    membersList.innerHTML = '';
+    
+    const membersSnap = await getDocs(collection(db, 'groupMembers', activeGroupId, 'members'));
+    
+    for(const doc of membersSnap.docs) {
+      const memberData = doc.data();
+      const userSnap = await getDoc(doc(db, 'users', doc.id));
+      
+      if(userSnap.exists()) {
+        const user = userSnap.data();
+        const memberItem = document.createElement('div');
+        memberItem.className = 'member-select-item';
+        memberItem.innerHTML = `
+          <div class="avatar" style="width: 40px; height: 40px; font-size: 18px;">${user.avatar}</div>
+          <div style="margin-left: 10px; flex: 1;">
+            <div style="font-weight: 500;">${user.name}</div>
+            <div style="font-size: 12px; color: #8696a0;">${memberData.role === 'admin' ? 'Admin' : 'Member'}</div>
+          </div>
+        `;
+        
+        // Set background image if avatar is URL
+        const avatarEl = memberItem.querySelector('.avatar');
+        if(user.avatar.startsWith('http')) {
+          avatarEl.style.backgroundImage = `url('${user.avatar}')`;
+          avatarEl.textContent = '';
+        }
+        
+        membersList.appendChild(memberItem);
+      }
+    }
+  }
+
+  window.editGroupInfo = () => {
+    if(!currentGroupInfo) return;
+    
+    document.getElementById('edit-group-name').value = currentGroupInfo.name;
+    document.getElementById('edit-group-avatar').value = currentGroupInfo.avatar;
+    document.getElementById('edit-group-avatar-preview').textContent = currentGroupInfo.avatar;
+    
+    // Set background image if avatar is URL
+    if(currentGroupInfo.avatar.startsWith('http')) {
+      document.getElementById('edit-group-avatar-preview').style.backgroundImage = `url('${currentGroupInfo.avatar}')`;
+      document.getElementById('edit-group-avatar-preview').textContent = '';
+    }
+    
+    document.getElementById('modal-edit-group').style.display = 'flex';
+  };
+
+  window.saveGroupInfo = async () => {
+    if(!currentGroupInfo) return;
+    
+    const name = document.getElementById('edit-group-name').value.trim();
+    const avatar = document.getElementById('edit-group-avatar').value.trim();
+    
+    if(!name) return alert("Group name is required");
+    
+    showLoadingScreen(true);
+    
+    try {
+      await updateDoc(doc(db, 'groups', currentGroupInfo.id), {
+        name,
+        avatar
+      });
+      
+      // Update current group info
+      currentGroupInfo.name = name;
+      currentGroupInfo.avatar = avatar;
+      
+      // Update UI
+      document.getElementById('group-info-name').textContent = name;
+      document.getElementById('group-info-avatar').textContent = avatar;
+      document.getElementById('group-chat-head-name').textContent = name;
+      document.getElementById('group-chat-head-emoji').textContent = avatar;
+      
+      // Set background images if avatar is URL
+      if(avatar.startsWith('http')) {
+        document.getElementById('group-info-avatar').style.backgroundImage = `url('${avatar}')`;
+        document.getElementById('group-info-avatar').textContent = '';
+        document.getElementById('group-chat-head-emoji').style.backgroundImage = `url('${avatar}')`;
+        document.getElementById('group-chat-head-emoji').textContent = '';
+      }
+      
+      document.getElementById('modal-edit-group').style.display = 'none';
+      showLoadingScreen(false);
+      alert("Group info updated successfully!");
+    } catch(e) {
+      alert("Error updating group: " + e.message);
+      showLoadingScreen(false);
+    }
+  };
+
+  window.addMembersToGroup = () => {
+    if(!currentGroupInfo) return;
+    
+    const addMembersList = document.getElementById('add-members-list');
+    addMembersList.innerHTML = '';
+    
+    // Show only contacts not already in the group
+    const existingMembers = new Set();
+    // In a real app, you would query the group members
+    
+    contacts.forEach(contact => {
+      // Check if contact is not already in group (simplified)
+      const item = document.createElement('div');
+      item.className = 'member-select-item';
+      item.innerHTML = `
+        <input type="checkbox" class="add-member-checkbox" id="add-member-${contact.id}" value="${contact.id}">
+        <div class="avatar" style="width: 40px; height: 40px; font-size: 18px;">${contact.avatar}</div>
+        <div style="margin-left: 10px;">
+          <div style="font-weight: 500;">${contact.name}</div>
+          <div style="font-size: 12px; color: #8696a0;">${contact.phoneNumber}</div>
+        </div>
+      `;
+      
+      // Set background image if avatar is URL
+      const avatarEl = item.querySelector('.avatar');
+      if(contact.avatar.startsWith('http')) {
+        avatarEl.style.backgroundImage = `url('${contact.avatar}')`;
+        avatarEl.textContent = '';
+      }
+      
+      addMembersList.appendChild(item);
+    });
+    
+    document.getElementById('modal-add-members').style.display = 'flex';
+  };
+
+  window.addSelectedMembers = async () => {
+    if(!currentGroupInfo) return;
+    
+    const selectedMembers = [];
+    document.querySelectorAll('.add-member-checkbox:checked').forEach(cb => {
+      selectedMembers.push(cb.value);
+    });
+    
+    if(selectedMembers.length === 0) return alert("Please select at least one member");
+    
+    showLoadingScreen(true);
+    
+    try {
+      for(const memberId of selectedMembers) {
+        // Add member to group
+        await setDoc(doc(db, 'groupMembers', currentGroupInfo.id), {
+          userId: memberId,
+          joinedAt: serverTimestamp(),
+          role: 'member'
+        });
+        
+        // Send group invitation
+        await addDoc(collection(db, 'groupRequests'), {
+          groupId: currentGroupInfo.id,
+          groupName: currentGroupInfo.name,
+          groupAvatar: currentGroupInfo.avatar,
+          fromId: currentUser.id,
+          fromName: currentUser.name,
+          toId: memberId,
+          status: 'pending',
+          timestamp: serverTimestamp()
+        });
+      }
+      
+      // Update member count
+      await updateDoc(doc(db, 'groups', currentGroupInfo.id), {
+        memberCount: (currentGroupInfo.memberCount || 1) + selectedMembers.length
+      });
+      
+      document.getElementById('modal-add-members').style.display = 'none';
+      showLoadingScreen(false);
+      alert("Invitations sent to selected members!");
+    } catch(e) {
+      alert("Error adding members: " + e.message);
+      showLoadingScreen(false);
+    }
+  };
+
+  // --- GROUP CHAT ---
+  async function openGroupChat(groupId, groupData) {
+    activeGroupId = groupId;
+    document.getElementById('group-chat-head-name').innerText = groupData.name;
+    document.getElementById('group-chat-head-emoji').textContent = groupData.avatar;
+    document.getElementById('group-chat-head-members').innerText = `${groupData.memberCount || 1} members`;
+    
+    // Set background image if avatar is URL
+    if(groupData.avatar.startsWith('http')) {
+      document.getElementById('group-chat-head-emoji').style.backgroundImage = `url('${groupData.avatar}')`;
+      document.getElementById('group-chat-head-emoji').textContent = '';
+    }
+    
+    document.getElementById('group-msg-container').innerHTML = '<div class="typing-indicator" id="group-typing-indicator" style="display:none;"><div class="typing-dots"><span></span><span></span><span></span></div> typing...</div>';
+
+    const target = document.getElementById('screen-group-chat');
+    target.classList.remove('hidden-right');
+    target.classList.add('active-screen');
+
+    // Load Messages
+    const q = query(collection(db, 'groupChats', groupId, 'messages'), orderBy('timestamp', 'asc'));
+    groupMsgUnsub = onSnapshot(q, (snap) => {
+      const container = document.getElementById('group-msg-container');
+      // Keep typing indicator
+      const typingIndicator = document.getElementById('group-typing-indicator');
+      container.innerHTML = '';
+      container.appendChild(typingIndicator);
+      
+      snap.forEach(mDoc => {
+        const m = mDoc.data();
+        const isMe = m.senderId === currentUser.id;
+        const isSystem = m.senderId === 'system';
+        const date = m.timestamp ? m.timestamp.toDate() : new Date();
+        const time = date.getHours() + ':' + (date.getMinutes()<10?'0':'') + date.getMinutes();
+        
+        const div = document.createElement('div');
+        if(isSystem) {
+          div.className = 'msg';
+          div.style.background = 'transparent';
+          div.style.color = '#8696a0';
+          div.style.fontStyle = 'italic';
+          div.style.textAlign = 'center';
+          div.style.maxWidth = '100%';
+          div.innerHTML = m.text;
+        } else {
+          div.className = `msg ${isMe ? 'sent' : 'received'}`;
+          div.innerHTML = `
+            ${!isMe ? `<div style="font-size:12px; color:#00a884; margin-bottom:2px;">${m.senderName || 'User'}</div>` : ''}
+            ${m.text} 
+            <span class="msg-time">${time}</span>
+            ${m.reaction ? `<div class="msg-reaction">${m.reaction}</div>` : ''}
+          `;
+          
+          // Add reaction picker on long press
+          div.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            showReactionPicker(e, mDoc.id, 'group');
+          });
+        }
+        container.appendChild(div);
+      });
+      container.scrollTop = container.scrollHeight;
+    });
+  }
+
+  window.closeGroupChat = () => {
+    if(groupMsgUnsub) groupMsgUnsub();
+    document.getElementById('screen-group-chat').classList.remove('active-screen');
+    document.getElementById('screen-group-chat').classList.add('hidden-right');
+  };
+
+  // Send group message
+  document.getElementById('group-btn-send').onclick = sendGroupMsg;
+  document.getElementById('group-msg-input').onkeydown = (e) => { if(e.key==='Enter') sendGroupMsg(); };
+
+  async function sendGroupMsg() {
+    const txt = document.getElementById('group-msg-input').value.trim();
+    if(!txt || !activeGroupId) return;
+    document.getElementById('group-msg-input').value = '';
+    
+    await addDoc(collection(db, 'groupChats', activeGroupId, 'messages'), {
+      text: txt, 
+      senderId: currentUser.id,
+      senderName: currentUser.name,
+      timestamp: serverTimestamp()
+    });
+    document.getElementById('snd-out').play();
+  }
+
+  // --- CHATS LIST ---
+  function loadChats() {
+    onSnapshot(collection(db, `users/${currentUser.id}/contacts`), async (snap) => {
+      const div = document.getElementById('list-chats');
+      div.innerHTML = '';
+      
+      if(snap.empty) {
+        div.innerHTML = '<div style="text-align:center; padding:40px 20px; color:#8696a0;">No chats yet. Tap the + button to start a new chat.</div>';
+        return;
+      }
+      
+      for(const d of snap.docs) {
+        const pid = d.id;
+        const pSnap = await getDoc(doc(db, 'users', pid));
+        if(pSnap.exists()) {
+          const p = pSnap.data();
+          const el = document.createElement('div');
+          el.className = 'list-item';
+          el.innerHTML = `
+            <div class="avatar">${p.avatar}</div>
+            <div class="list-info">
+              <div class="list-name">${p.name}</div>
+              <div class="list-sub">${p.isOnline ? '<span style="color:#00a884">Online</span>' : 'Offline'}</div>
+            </div>
+          `;
+          
+          // Set background image if avatar is URL
+          const avatarEl = el.querySelector('.avatar');
+          if(p.avatar.startsWith('http')) {
+            avatarEl.style.backgroundImage = `url('${p.avatar}')`;
+            avatarEl.textContent = '';
+          }
+          
+          el.onclick = () => openChat(pid, p, d.data().chatId);
+          div.appendChild(el);
+        }
+      }
+      updateNotificationIndicators();
+    });
+  }
+
+  // --- CHAT WINDOW ---
+  async function openChat(pid, pData, cid) {
+    activeChatId = cid;
+    document.getElementById('chat-head-name').innerText = pData.name;
+    document.getElementById('chat-head-emoji').textContent = pData.avatar;
+    
+    // Set background image if avatar is URL
+    if(pData.avatar.startsWith('http')) {
+      document.getElementById('chat-head-emoji').style.backgroundImage = `url('${pData.avatar}')`;
+      document.getElementById('chat-head-emoji').textContent = '';
+    }
+    
+    document.getElementById('msg-container').innerHTML = '<div class="typing-indicator" id="typing-indicator" style="display:none;"><div class="typing-dots"><span></span><span></span><span></span></div> typing...</div>';
+
+    // Live status and typing update
+    onSnapshot(doc(db, 'users', pid), (s) => {
+       const d = s.data();
+       const statusEl = document.getElementById('chat-head-status');
+       statusEl.innerText = d.isOnline ? "Online" : "Offline";
+       statusEl.style.color = d.isOnline ? "#00a884" : "#8696a0";
+    });
+
+    // Typing indicator
+    onSnapshot(doc(db, 'chats', cid), (cSnap) => {
+      const typingIndicator = document.getElementById('typing-indicator');
+      if(cSnap.exists() && cSnap.data().typing && cSnap.data().typing[pid]) {
+        typingIndicator.style.display = 'block';
+      } else {
+        typingIndicator.style.display = 'none';
+      }
+    });
+
+    const target = document.getElementById('screen-chat');
+    target.classList.remove('hidden-right');
+    target.classList.add('active-screen');
+
+    // Load Messages
+    const q = query(collection(db, 'chats', cid, 'messages'), orderBy('timestamp', 'asc'));
+    msgUnsub = onSnapshot(q, (snap) => {
+      const container = document.getElementById('msg-container');
+      // Keep typing indicator
+      const typingIndicator = document.getElementById('typing-indicator');
+      container.innerHTML = '';
+      container.appendChild(typingIndicator);
+      
+      snap.forEach(mDoc => {
+        const m = mDoc.data();
+        const isMe = m.senderId === currentUser.id;
+        const date = m.timestamp ? m.timestamp.toDate() : new Date();
+        const time = date.getHours() + ':' + (date.getMinutes()<10?'0':'') + date.getMinutes();
+        
+        const tick = isMe ? `<i class="fas fa-check-double ${m.read ? 'blue-tick' : 'grey-tick'}"></i>` : '';
+
+        const div = document.createElement('div');
+        div.className = `msg ${isMe ? 'sent' : 'received'}`;
+        div.innerHTML = `${m.text} <span class="msg-time">${time} ${tick}</span>
+          ${m.reaction ? `<div class="msg-reaction">${m.reaction}</div>` : ''}
+        `;
+        
+        // Add reaction picker on long press
+        div.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          showReactionPicker(e, mDoc.id, 'chat');
+        });
+        
+        container.appendChild(div);
+
+        // Mark read
+        if(!isMe && !m.read) {
+          updateDoc(doc(db, 'chats', cid, 'messages', mDoc.id), { read: true });
+        }
+      });
+      container.scrollTop = container.scrollHeight;
+    });
+  }
+
+  window.closeChat = () => {
+    if(msgUnsub) msgUnsub();
+    document.getElementById('screen-chat').classList.remove('active-screen');
+    document.getElementById('screen-chat').classList.add('hidden-right');
+  };
+
+  // --- SEND MESSAGE ---
+  document.getElementById('btn-send').onclick = sendMsg;
+  document.getElementById('msg-input').onkeydown = (e) => { if(e.key==='Enter') sendMsg(); };
+
+  async function sendMsg() {
+    const txt = document.getElementById('msg-input').value.trim();
+    if(!txt || !activeChatId) return;
+    document.getElementById('msg-input').value = '';
+    
+    await addDoc(collection(db, 'chats', activeChatId, 'messages'), {
+      text: txt, 
+      senderId: currentUser.id, 
+      timestamp: serverTimestamp(), 
+      read: false
+    });
+    document.getElementById('snd-out').play();
+  }
+
+  // --- MESSAGE REACTIONS ---
+  function showReactionPicker(e, messageId, type) {
+    selectedMessageForReaction = { id: messageId, type };
+    const picker = document.getElementById('reaction-picker');
+    picker.style.display = 'block';
+    picker.style.left = (e.pageX - 100) + 'px';
+    picker.style.top = (e.pageY - 50) + 'px';
+    
+    // Hide picker when clicking elsewhere
+    setTimeout(() => {
+      document.addEventListener('click', hideReactionPicker);
+    }, 100);
+  }
+
+  function hideReactionPicker() {
+    document.getElementById('reaction-picker').style.display = 'none';
+    document.removeEventListener('click', hideReactionPicker);
+  }
+
+  async function addReaction(reaction) {
+    if(!selectedMessageForReaction) return;
+    
+    const { id, type } = selectedMessageForReaction;
+    
+    if(type === 'chat') {
+      await updateDoc(doc(db, 'chats', activeChatId, 'messages', id), {
+        reaction: reaction
+      });
+    } else if(type === 'group') {
+      await updateDoc(doc(db, 'groupChats', activeGroupId, 'messages', id), {
+        reaction: reaction
+      });
+    }
+    
+    hideReactionPicker();
+  }
+
+  // --- TYPING INDICATOR ---
+  document.getElementById('msg-input').oninput = () => {
+    if(!activeChatId) return;
+    
+    // Set typing status
+    updateDoc(doc(db, 'chats', activeChatId), { 
+      [`typing.${currentUser.id}`]: true 
+    }).catch(() => { 
+      setDoc(doc(db, 'chats', activeChatId), { 
+        typing: {[currentUser.id]: true} 
+      });
+    });
+    
+    clearTimeout(typingTimeout);
+    typingTimeout = setTimeout(() => {
+      updateDoc(doc(db, 'chats', activeChatId), { 
+        [`typing.${currentUser.id}`]: false 
+      });
+    }, 1500);
+  };
+
+  // --- VOICE CALL FEATURE ---
+  function setupCallListener() {
+    if(!currentUser) return;
+    
+    // Listen for incoming calls
+    const q = query(
+      collection(db, 'calls'), 
+      where('toId', '==', currentUser.id),
+      where('status', '==', 'ringing')
+    );
+    
+    onSnapshot(q, (snap) => {
+      snap.forEach(async (callDoc) => {
+        const call = callDoc.data();
+        if(call.status === 'ringing' && !currentCall) {
+          currentCall = { id: callDoc.id, ...call };
+          showIncomingCall(call);
+        }
+      });
+    });
+  }
+
+  function showIncomingCall(call) {
+    document.getElementById('caller-avatar').textContent = call.fromAvatar;
+    document.getElementById('caller-name').textContent = call.fromName;
+    
+    // Set background image if avatar is URL
+    if(call.fromAvatar.startsWith('http')) {
+      document.getElementById('caller-avatar').style.backgroundImage = `url('${call.fromAvatar}')`;
+      document.getElementById('caller-avatar').textContent = '';
+    }
+    
+    document.getElementById('screen-incoming-call').style.display = 'flex';
+    document.getElementById('call-sound').play();
+  }
+
+  window.startVoiceCall = async () => {
+    if(!activeChatId) return;
+    
+    // Get partner info from active chat
+    const partnerId = activeChatId.split('_').find(id => id !== currentUser.id);
+    const partnerSnap = await getDoc(doc(db, 'users', partnerId));
+    
+    if(!partnerSnap.exists()) return alert("User not found");
+    
+    const partner = partnerSnap.data();
+    
+    // Create call document
+    const callRef = await addDoc(collection(db, 'calls'), {
+      fromId: currentUser.id,
+      fromName: currentUser.name,
+      fromAvatar: currentUser.avatar,
+      toId: partnerId,
+      toName: partner.name,
+      toAvatar: partner.avatar,
+      status: 'ringing',
+      timestamp: serverTimestamp(),
+      type: 'voice'
+    });
+    
+    currentCall = { id: callRef.id, fromId: currentUser.id, toId: partnerId };
+    
+    // Show calling screen
+    document.getElementById('ongoing-caller-avatar').textContent = partner.avatar;
+    document.getElementById('ongoing-caller-name').textContent = partner.name;
+    
+    // Set background image if avatar is URL
+    if(partner.avatar.startsWith('http')) {
+      document.getElementById('ongoing-caller-avatar').style.backgroundImage = `url('${partner.avatar}')`;
+      document.getElementById('ongoing-caller-avatar').textContent = '';
+    }
+    
+    document.getElementById('screen-ongoing-call').style.display = 'flex';
+    // Timer will start when call is accepted
+  };
+
+  window.acceptCall = async () => {
+    if(!currentCall) return;
+    
+    document.getElementById('screen-incoming-call').style.display = 'none';
+    document.getElementById('call-sound').pause();
+    
+    await updateDoc(doc(db, 'calls', currentCall.id), {
+      status: 'answered',
+      answeredAt: serverTimestamp()
+    });
+    
+    document.getElementById('ongoing-caller-avatar').textContent = currentCall.fromAvatar;
+    document.getElementById('ongoing-caller-name').textContent = currentCall.fromName;
+    
+    // Set background image if avatar is URL
+    if(currentCall.fromAvatar.startsWith('http')) {
+      document.getElementById('ongoing-caller-avatar').style.backgroundImage = `url('${currentCall.fromAvatar}')`;
+      document.getElementById('ongoing-caller-avatar').textContent = '';
+    }
+    
+    document.getElementById('screen-ongoing-call').style.display = 'flex';
+    startCallTimer(); // Timer starts when call is answered
+  };
+
+  window.declineCall = async () => {
+    if(!currentCall) return;
+    
+    document.getElementById('screen-incoming-call').style.display = 'none';
+    document.getElementById('call-sound').pause();
+    
+    await updateDoc(doc(db, 'calls', currentCall.id), {
+      status: 'declined',
+      endedAt: serverTimestamp()
+    });
+    
+    currentCall = null;
+  };
+
+  window.endCall = async () => {
+    if(!currentCall) return;
+    
+    document.getElementById('screen-ongoing-call').style.display = 'none';
+    stopCallTimer();
+    
+    await updateDoc(doc(db, 'calls', currentCall.id), {
+      status: 'ended',
+      endedAt: serverTimestamp(),
+      duration: Math.floor((Date.now() - callStartTime) / 1000)
+    });
+    
+    currentCall = null;
+  };
+
+  function startCallTimer() {
+    callStartTime = Date.now();
+    callTimer = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - callStartTime) / 1000);
+      const minutes = Math.floor(elapsed / 60);
+      const seconds = elapsed % 60;
+      document.getElementById('call-timer').textContent = 
+        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }, 1000);
+  }
+
+  function stopCallTimer() {
+    if(callTimer) {
+      clearInterval(callTimer);
+      callTimer = null;
+    }
+  }
+
+  // --- ONLINE STATUS ---
+  function setupOnlineStatus() {
+    const ref = doc(db, 'users', currentUser.id);
+    const setStatus = (st) => updateDoc(ref, { isOnline: st });
+    setStatus(true);
+    
+    window.onbeforeunload = () => setStatus(false);
+    document.onvisibilitychange = () => {
+      setStatus(document.visibilityState === 'visible');
+    };
+  }
+
+  // --- NOTIFICATION INDICATORS ---
+  function updateNotificationIndicators() {
+    // This would be more sophisticated in a real app
+    // For now, we'll just show indicators if there are items in each section
+    
+    // Status notification
+    const statusItems = document.getElementById('list-status').children.length;
+    document.getElementById('status-notification').style.display = statusItems > 0 ? 'block' : 'none';
+    
+    // Chats notification (would check for unread messages)
+    document.getElementById('chats-notification').style.display = 'none';
+    
+    // Groups notification
+    const groupItems = document.getElementById('list-groups').children.length;
+    document.getElementById('groups-notification').style.display = groupItems > 0 ? 'block' : 'none';
+    
+    // Requests notification
+    const requestItems = document.getElementById('list-requests').children.length;
+    const groupRequestItems = document.getElementById('list-group-requests').children.length;
+    document.getElementById('req-notification').style.display = (requestItems > 0 || groupRequestItems > 0) ? 'block' : 'none';
+  }
+
+  window.switchTab = (t) => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('view-status').style.display = t==='status'?'block':'none';
+    document.getElementById('view-chats').style.display = t==='chats'?'block':'none';
+    document.getElementById('view-groups').style.display = t==='groups'?'block':'none';
+    document.getElementById('view-req').style.display = t==='req'?'block':'none';
+  };
+</script>
+</body>
+</html>
